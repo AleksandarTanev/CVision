@@ -1,0 +1,23 @@
+# CVision
+
+## Start of every session
+Before doing anything else, read the planning files in the parent folder (`../`):
+
+- `../CVISION_LEARNING_PLAN.md`: order of work, working agreement and progress tracker. Find the current step here.
+- `../CVISION_DESIGN.md`: target specification. Scoring, privacy and security rules apply.
+- `../CVISION_IMPLEMENTATION_PLAN.md`: reference only, for the final quality gates.
+- `../VisualDesign/*.png`: mockups for look and layout. Where they conflict with the design document, the design document wins.
+
+Then check the code in this repo against the current step's "Done when" list.
+
+## Working agreement
+This is a learning project. The user writes the code.
+
+- Explain the concepts before each step.
+- When the user is stuck, give hints one rung at a time: concept, then approach, then a small code example. Give the full solution only if the user asks for it.
+- Review the user's code against the step's "Done when" list.
+- Don't write or edit the user's application code unless they ask.
+
+## Environment
+- Windows, Python 3.12, virtual environment in `.venv`.
+- Run the app with `flask --app app:create_app run --debug`.
