@@ -1,6 +1,11 @@
 import pytest
 
-from app.services.skill_matcher import compare_skills, find_skills, load_taxonomy
+from app.services.skill_matcher import (
+    EXCERPT_CONTEXT,
+    compare_skills,
+    find_skills,
+    load_taxonomy,
+)
 
 # --- Finding skills in one text -------------------------------------------
 
@@ -97,6 +102,66 @@ def test_job_without_recognized_skills_has_no_coverage():
     assert result.coverage is None
     assert result.matched == []
     assert result.not_evidenced == []
+
+
+# --- Evidence excerpts ----------------------------------------------------
+
+FILLER = "alpha beta gamma delta " * 10
+
+
+def test_excerpt_keeps_original_spelling():
+    result = compare_skills("We use PostgreSQL daily.", "Postgres expert")
+    assert result.job_evidence["postgresql"] == "We use PostgreSQL daily."
+    assert result.cv_evidence["postgresql"] == "Postgres expert"
+
+
+def test_short_text_is_returned_whole():
+    excerpt = compare_skills("Docker is a must.", "").job_evidence["docker"]
+    assert excerpt == "Docker is a must."
+    assert "…" not in excerpt
+
+
+def test_long_text_is_cut_around_the_skill():
+    job = FILLER + "Docker " + FILLER
+    excerpt = compare_skills(job, "").job_evidence["docker"]
+    assert "Docker" in excerpt
+    assert excerpt.startswith("…")
+    assert excerpt.endswith("…")
+    assert len(excerpt) <= len("Docker") + 2 * EXCERPT_CONTEXT + 2
+
+
+def test_excerpt_is_cut_between_words():
+    job = FILLER + "Docker " + FILLER
+    excerpt = compare_skills(job, "").job_evidence["docker"]
+    words = set(excerpt.strip("…").split())
+    assert words <= {"alpha", "beta", "gamma", "delta", "Docker"}
+
+
+def test_excerpt_comes_from_first_mention():
+    job = "Python first. " + FILLER + "python second."
+    excerpt = compare_skills(job, "").job_evidence["python"]
+    assert "Python first" in excerpt
+    assert "second" not in excerpt
+
+
+def test_excerpt_collapses_whitespace():
+    job = "Skills:\n\n  Python\n\tand SQL"
+    assert compare_skills(job, "").job_evidence["python"] == "Skills: Python and SQL"
+
+
+def test_evidence_covers_the_right_skills():
+    cv_with_extras = CV + " Also React."
+    result = compare_skills(JOB, cv_with_extras)
+    # Every job skill has job evidence, matched or not.
+    assert set(result.job_evidence) == {"python", "flask", "sql", "docker"}
+    # Only matched skills have CV evidence: not Docker (missing), not React (not asked for).
+    assert set(result.cv_evidence) == {"python", "flask", "sql"}
+
+
+def test_no_evidence_when_job_has_no_skills():
+    result = compare_skills("We need a friendly person.", CV)
+    assert result.job_evidence == {}
+    assert result.cv_evidence == {}
 
 
 # --- The taxonomy file ----------------------------------------------------
