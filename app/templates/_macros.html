@@ -1,0 +1,18 @@
+{#
+  render_field(field, help=None, **attributes)
+
+  A Bootstrap form field: label, input, optional help text and error messages.
+  Extra keyword arguments become HTML attributes on the input, e.g. rows=8.
+#}
+{% macro render_field(field, help=None) %}
+<div class="mb-3">
+    {{ field.label(class_="form-label fw-semibold") }}
+    {{ field(class_="form-control" ~ (" is-invalid" if field.errors else ""), **kwargs) }}
+    {% if help %}
+        <div class="form-text">{{ help }}</div>
+    {% endif %}
+    {% for error in field.errors %}
+        <div class="invalid-feedback">{{ error }}</div>
+    {% endfor %}
+</div>
+{% endmacro %}

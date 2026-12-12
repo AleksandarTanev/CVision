@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import render_field %}
 
 {% block title %}Analyze your CV · CVision{% endblock %}
 
@@ -10,9 +11,36 @@
             Upload your CV as a PDF and paste a job description. CVision shows which
             of the job's skills your CV mentions and how closely the two texts match.
         </p>
-        <div class="card">
-            <div class="card-body">
-                <p class="text-muted mb-0">The upload form comes in step 5.</p>
+
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                {# novalidate: skip the browser's own checks, so the server's messages are shown. #}
+                <form method="post" action="{{ url_for('main.analyze') }}"
+                      enctype="multipart/form-data" novalidate>
+                    {{ form.hidden_tag() }}
+
+                    <h2 class="h5 mb-3">
+                        <span class="badge rounded-pill text-bg-primary me-2">1</span>Upload your CV
+                    </h2>
+                    {{ render_field(form.cv_file, help="PDF only · max 5 MiB · up to 10 pages",
+                                    accept=".pdf,application/pdf") }}
+
+                    <h2 class="h5 mt-4 mb-3">
+                        <span class="badge rounded-pill text-bg-primary me-2">2</span>Describe the job
+                    </h2>
+                    {{ render_field(form.job_title, maxlength=120,
+                                    placeholder="e.g. Junior Python Developer") }}
+                    {{ render_field(form.job_description, help="50–20,000 characters", rows=8,
+                                    placeholder="e.g. We are looking for a Python developer with experience in Flask, REST APIs, SQL and Docker…") }}
+
+                    {{ form.submit(class_="btn btn-primary btn-lg w-100 mt-2") }}
+                </form>
+
+                <div class="alert alert-success small mt-4 mb-0" role="note">
+                    <strong>Your privacy matters.</strong>
+                    Your CV is analyzed in memory and is not stored. Nothing is saved
+                    unless you choose to save a report after logging in.
+                </div>
             </div>
         </div>
     </div>
