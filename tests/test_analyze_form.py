@@ -52,7 +52,7 @@ def test_post_without_csrf_token_is_rejected(csrf_client, cv_pdf):
 def test_valid_submission_is_accepted(client, cv_pdf):
     response = post_form(client, cv_pdf)
     assert response.status_code == 200
-    assert "Form is valid" in response.get_data(as_text=True)
+    assert "Analysis results" in response.get_data(as_text=True)
 
 
 def test_job_title_is_optional(client, cv_pdf):
