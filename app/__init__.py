@@ -4,6 +4,7 @@ import secrets
 from flask import Flask
 
 from app.config import CONFIGS
+from app.errors import register_error_handlers
 from app.extensions import csrf
 
 
@@ -31,5 +32,7 @@ def create_app(config=None):
 
     from app.main import bp as main_bp
     app.register_blueprint(main_bp)
+
+    register_error_handlers(app)
 
     return app

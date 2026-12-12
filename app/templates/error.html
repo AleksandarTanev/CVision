@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} · CVision{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6 text-center">
+        <p class="display-1 fw-bold text-muted mb-2">{{ code }}</p>
+        <h1 class="h3 mb-3">{{ title }}</h1>
+        <p class="lead mb-4">{{ message }}</p>
+        <a class="btn btn-primary" href="{{ url_for('main.index') }}">Back to the home page</a>
+    </div>
+</div>
+{% endblock %}
