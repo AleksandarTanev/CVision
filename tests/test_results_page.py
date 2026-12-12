@@ -10,8 +10,8 @@ ALL_MATCHED_JOB = "Our team needs Python, Flask and SQL skills for this backend 
 NO_SKILLS_JOB = "We need a friendly gardener who enjoys roses, hedges and long walks outside."
 
 
-def post(client, pdf_bytes, description=JOB, title=None):
-    data = {"cv_file": (io.BytesIO(pdf_bytes), "cv.pdf"), "job_description": description}
+def post(client, pdf_bytes, description=JOB, title=None, filename="cv.pdf"):
+    data = {"cv_file": (io.BytesIO(pdf_bytes), filename), "job_description": description}
     if title is not None:
         data["job_title"] = title
     return client.post("/analyze", data=data, content_type="multipart/form-data")
@@ -77,6 +77,19 @@ def test_limitations_note_is_shown(client, cv_pdf):
 def test_taxonomy_version_is_shown(client, cv_pdf):
     html = post(client, cv_pdf).get_data(as_text=True)
     assert f"version {load_taxonomy().version}" in html
+
+
+def test_uploaded_file_name_is_not_shown(client, cv_pdf):
+    html = post(client, cv_pdf, filename="Jane_Example_private_CV.pdf").get_data(as_text=True)
+    assert "Jane_Example_private_CV" not in html
+
+
+def test_stop_words_only_show_na_for_both_scores(client, make_pdf):
+    # Nothing is left after removing stop words: no skills and an empty vocabulary.
+    pdf = make_pdf(["the and of it is"])
+    job = "the and of it is a an the and of it is a an the and of it is"
+    html = post(client, pdf, description=job).get_data(as_text=True)
+    assert html.count("N/A") == 2
 
 
 def test_new_analysis_link(client, cv_pdf):

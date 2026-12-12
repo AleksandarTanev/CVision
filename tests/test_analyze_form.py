@@ -1,4 +1,5 @@
 import io
+import re
 
 import pytest
 
@@ -46,6 +47,15 @@ def test_post_without_csrf_token_is_rejected(csrf_client, cv_pdf):
     assert post_form(csrf_client, cv_pdf).status_code == 400
 
 
+def test_post_with_token_from_the_page_is_accepted(csrf_client, cv_pdf):
+    # The real browser flow: load the form, then send its token back.
+    html = csrf_client.get("/").get_data(as_text=True)
+    token = re.search(r'name="csrf_token" type="hidden" value="([^"]+)"', html).group(1)
+    response = post_form(csrf_client, cv_pdf, csrf_token=token)
+    assert response.status_code == 200
+    assert "Analysis results" in response.get_data(as_text=True)
+
+
 # --- Submitting the form --------------------------------------------------
 
 
@@ -75,6 +85,33 @@ def test_invalid_submission_shows_a_message(client, cv_pdf, overrides, message):
     response = post_form(client, cv_pdf, **overrides)
     assert response.status_code == 422
     assert message in response.get_data(as_text=True)
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"job_description": "x" * 50},
+        {"job_description": "x" * 20_000},
+        {"job_title": "x" * 120},
+    ],
+    ids=["description-50", "description-20000", "title-120"],
+)
+def test_values_exactly_at_the_limits_are_accepted(client, cv_pdf, overrides):
+    assert post_form(client, cv_pdf, **overrides).status_code == 200
+
+
+def test_upper_case_pdf_extension_is_accepted(client, cv_pdf):
+    response = post_form(client, cv_pdf, cv_file=(io.BytesIO(cv_pdf), "CV.PDF"))
+    assert response.status_code == 200
+
+
+def test_typed_text_is_escaped_when_the_form_is_shown_again(client, cv_pdf):
+    attack = "</textarea><script>alert(1)</script> plus enough text to pass the length check"
+    response = post_form(client, cv_pdf, cv_file=None, job_description=attack)
+    html = response.get_data(as_text=True)
+    assert response.status_code == 422
+    assert "&lt;/textarea&gt;&lt;script&gt;" in html
+    assert "<script>alert(1)" not in html
 
 
 def test_invalid_submission_keeps_what_the_user_typed(client, cv_pdf):
