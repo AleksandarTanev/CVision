@@ -11,12 +11,10 @@ Before doing anything else, read the planning files in the parent folder (`../`)
 Then check the code in this repo against the current step's "Done when" list.
 
 ## Working agreement
-This is a learning project. The user writes the code.
+This is a learning project with two goals: understand the app, and learn to work with Claude. The user picks a mode for each task (see section 2 of the learning plan).
 
-- Explain the concepts before each step.
-- When the user is stuck, give hints one rung at a time: concept, then approach, then a small code example. Give the full solution only if the user asks for it.
-- Review the user's code against the step's "Done when" list.
-- Don't write or edit the user's application code unless they ask.
+- **User codes (default, when no mode is named):** explain the concepts before each step. When the user is stuck, give hints one rung at a time: concept, then approach, then a small code example. Give the full solution only if the user asks. Review their code against the step's "Done when" list. Don't write or edit application code.
+- **Claude codes (when the user asks):** write the code for the task the user handed over, and nothing beyond it. Then explain what you wrote and why, so the user can review it and explain it before committing.
 
 ## Environment
 - Windows, Python 3.12, virtual environment in `.venv`.
