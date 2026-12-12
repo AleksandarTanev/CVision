@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Analysis results · CVision{% endblock %}
+
+{#
+  Minimal results page (step 5c). Step 5d adds the excerpt tables,
+  the limitations note and the full layout.
+#}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h1 class="mb-1">Analysis results</h1>
+        {% if job_title %}
+            <p class="lead text-muted">{{ job_title }}</p>
+        {% endif %}
+
+        <div class="card shadow-sm my-4">
+            <div class="card-body">
+                <h2 class="h5">Skill coverage</h2>
+                {% if comparison.coverage is none %}
+                    <p class="display-5 mb-1">N/A</p>
+                    <p class="text-muted mb-0">No recognized skills were found in the job description.</p>
+                {% else %}
+                    <p class="display-5 mb-1">{{ comparison.coverage }}%</p>
+                    <p class="text-muted mb-0">
+                        {{ comparison.matched | length }} of
+                        {{ (comparison.matched | length) + (comparison.not_evidenced | length) }}
+                        recognized job skills are mentioned in your CV.
+                    </p>
+                {% endif %}
+
+                <hr>
+
+                <h2 class="h6">Text similarity</h2>
+                <p class="fs-4 mb-0">
+                    {% if similarity is none %}N/A{% else %}{{ similarity }}%{% endif %}
+                </p>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <h2 class="h5">Matched</h2>
+                <ul id="matched-skills">
+                    {% for skill_id in comparison.matched %}
+                        <li>{{ skill_names[skill_id] }}</li>
+                    {% else %}
+                        <li class="text-muted">None</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <h2 class="h5">Not evidenced</h2>
+                <ul id="not-evidenced-skills">
+                    {% for skill_id in comparison.not_evidenced %}
+                        <li>{{ skill_names[skill_id] }}</li>
+                    {% else %}
+                        <li class="text-muted">None</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <a class="btn btn-outline-primary mt-3" href="{{ url_for('main.index') }}">Analyze another CV</a>
+    </div>
+</div>
+{% endblock %}
