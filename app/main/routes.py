@@ -32,10 +32,12 @@ def analyze():
     comparison = compare_skills(job_text, cv_text)
     similarity = text_similarity(cv_text, job_text)
 
+    taxonomy = load_taxonomy()
     return render_template(
         "results.html",
         job_title=form.job_title.data,
         comparison=comparison,
         similarity=similarity,
-        skill_names={skill.id: skill.name for skill in load_taxonomy().skills},
+        skill_names={skill.id: skill.name for skill in taxonomy.skills},
+        taxonomy_version=taxonomy.version,
     )

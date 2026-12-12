@@ -43,11 +43,13 @@ def test_results_show_coverage_and_skills(client, cv_pdf):
     assert response.status_code == 200
     assert "75.0%" in html
 
+    # Skill names are the row headers (<th>); excerpts in the other cells may
+    # mention other skills, so look for the name cell itself.
     matched = section(html, "matched-skills")
     for name in ("Python", "Flask", "SQL"):
-        assert name in matched
-    assert "Docker" not in matched
-    assert "Docker" in section(html, "not-evidenced-skills")
+        assert f">{name}</th>" in matched
+    assert ">Docker</th>" not in matched
+    assert ">Docker</th>" in section(html, "not-evidenced-skills")
 
 
 def test_results_show_text_similarity(client, cv_pdf):

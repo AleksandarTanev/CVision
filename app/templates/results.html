@@ -2,66 +2,140 @@
 
 {% block title %}Analysis results · CVision{% endblock %}
 
-{#
-  Minimal results page (step 5c). Step 5d adds the excerpt tables,
-  the limitations note and the full layout.
-#}
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-lg-8">
-        <h1 class="mb-1">Analysis results</h1>
-        {% if job_title %}
-            <p class="lead text-muted">{{ job_title }}</p>
-        {% endif %}
+{% set matched_count = comparison.matched | length %}
+{% set job_count = matched_count + (comparison.not_evidenced | length) %}
 
-        <div class="card shadow-sm my-4">
-            <div class="card-body">
+{# --- Header ------------------------------------------------------------ #}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h1 class="mb-1">Analysis results</h1>
+        <p class="text-muted mb-0">How your CV compares with this job description</p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('main.index') }}">New analysis</a>
+</div>
+
+{# --- Summary ----------------------------------------------------------- #}
+<div class="card shadow-sm mb-4">
+    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <span class="text-muted">Target position:</span>
+            <span class="fw-semibold">{{ job_title or "Untitled job" }}</span>
+        </div>
+        <span class="badge rounded-pill text-bg-success">Analysis complete</span>
+    </div>
+</div>
+
+{# --- Scores: coverage first and large, similarity second and smaller ---- #}
+<div class="card shadow-sm mb-4">
+    <div class="card-body p-4">
+        <div class="row g-4">
+            <div class="col-md-7">
                 <h2 class="h5">Skill coverage</h2>
                 {% if comparison.coverage is none %}
-                    <p class="display-5 mb-1">N/A</p>
-                    <p class="text-muted mb-0">No recognized skills were found in the job description.</p>
-                {% else %}
-                    <p class="display-5 mb-1">{{ comparison.coverage }}%</p>
+                    <p class="display-4 fw-bold mb-2">N/A</p>
                     <p class="text-muted mb-0">
-                        {{ comparison.matched | length }} of
-                        {{ (comparison.matched | length) + (comparison.not_evidenced | length) }}
-                        recognized job skills are mentioned in your CV.
+                        No recognized skills were found in the job description.
+                        Try pasting a more detailed description.
+                    </p>
+                {% else %}
+                    <p class="display-4 fw-bold mb-2">{{ comparison.coverage }}%</p>
+                    <div class="progress mb-2" role="progressbar" aria-label="Skill coverage"
+                         aria-valuenow="{{ comparison.coverage }}" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar bg-success" style="width: {{ comparison.coverage }}%"></div>
+                    </div>
+                    <p class="text-muted mb-0">
+                        {{ matched_count }} of {{ job_count }} recognized job skills
+                        are mentioned in your CV.
                     </p>
                 {% endif %}
-
-                <hr>
-
+            </div>
+            <div class="col-md-5">
                 <h2 class="h6">Text similarity</h2>
-                <p class="fs-4 mb-0">
+                <p class="fs-3 fw-semibold mb-1">
                     {% if similarity is none %}N/A{% else %}{{ similarity }}%{% endif %}
+                </p>
+                <p class="small text-muted mb-0">
+                    How much the wording of the two texts overlaps.
+                    It is not a measure of how qualified you are.
                 </p>
             </div>
         </div>
+    </div>
+</div>
 
-        <div class="row">
-            <div class="col-md-6">
-                <h2 class="h5">Matched</h2>
-                <ul id="matched-skills">
-                    {% for skill_id in comparison.matched %}
-                        <li>{{ skill_names[skill_id] }}</li>
-                    {% else %}
-                        <li class="text-muted">None</li>
-                    {% endfor %}
-                </ul>
+{# --- Skill tables (only when the job has recognized skills) ------------ #}
+{% if comparison.coverage is not none %}
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card h-100 border-success-subtle">
+            <div class="card-header bg-success-subtle text-success-emphasis">
+                <h2 class="h5 mb-0">Matched</h2>
+                <div class="small">Job skills that your CV mentions.</div>
             </div>
-            <div class="col-md-6">
-                <h2 class="h5">Not evidenced</h2>
-                <ul id="not-evidenced-skills">
-                    {% for skill_id in comparison.not_evidenced %}
-                        <li>{{ skill_names[skill_id] }}</li>
-                    {% else %}
-                        <li class="text-muted">None</li>
-                    {% endfor %}
-                </ul>
+            <div class="card-body">
+                {% if comparison.matched %}
+                    <table class="table table-sm align-top mb-0" id="matched-skills">
+                        <thead>
+                            <tr><th scope="col">Skill</th><th scope="col">In the job</th><th scope="col">In your CV</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for skill_id in comparison.matched %}
+                                <tr>
+                                    <th scope="row" class="text-nowrap">{{ skill_names[skill_id] }}</th>
+                                    <td class="small text-muted">{{ comparison.job_evidence[skill_id] }}</td>
+                                    <td class="small text-muted">{{ comparison.cv_evidence[skill_id] }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p class="text-muted mb-0">None of the recognized job skills were found in your CV.</p>
+                {% endif %}
             </div>
         </div>
-
-        <a class="btn btn-outline-primary mt-3" href="{{ url_for('main.index') }}">Analyze another CV</a>
     </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100 border-danger-subtle">
+            <div class="card-header bg-danger-subtle text-danger-emphasis">
+                <h2 class="h5 mb-0">Not evidenced</h2>
+                <div class="small">Not found in your CV. If you have these skills, consider showing them truthfully.</div>
+            </div>
+            <div class="card-body">
+                {% if comparison.not_evidenced %}
+                    <table class="table table-sm align-top mb-0" id="not-evidenced-skills">
+                        <thead>
+                            <tr><th scope="col">Skill</th><th scope="col">In the job</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for skill_id in comparison.not_evidenced %}
+                                <tr>
+                                    <th scope="row" class="text-nowrap">{{ skill_names[skill_id] }}</th>
+                                    <td class="small text-muted">{{ comparison.job_evidence[skill_id] }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p class="text-muted mb-0">Every recognized job skill is mentioned in your CV.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{# --- Limitations ------------------------------------------------------- #}
+<div class="alert alert-secondary small" id="limitations" role="note">
+    <h2 class="h6">What these results can and cannot tell you</h2>
+    <ul class="mb-0">
+        <li>A match means the skill is mentioned, not that you are proficient in it.</li>
+        <li>A missing mention does not prove you lack the skill.</li>
+        <li>Only skills on the CVision skill list (version {{ taxonomy_version }}) are recognized.</li>
+        <li>Text similarity measures shared wording only.</li>
+        <li>These scores are not a hiring prediction.</li>
+        <li>Excerpts come from your own text and are not stored.</li>
+    </ul>
 </div>
 {% endblock %}
