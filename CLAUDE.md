@@ -21,3 +21,5 @@ This is a learning project. The user writes the code.
 ## Environment
 - Windows, Python 3.12, virtual environment in `.venv`.
 - Run the app with `flask --app app:create_app run --debug`.
+- The user installs packages in `.venv` from their own terminal. Before installing anything or updating `requirements.txt`, check what is already installed (`pip list` or `pip show <package>`). Don't run `pip install` unless the user asks.
+- Write `requirements.txt` as UTF-8. PowerShell 5.1's `>` can write UTF-16, so run `pip freeze > requirements.txt` from Git Bash.
