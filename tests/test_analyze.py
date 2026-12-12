@@ -29,9 +29,9 @@ def post(client, pdf_bytes, description=JOB, title=None):
 
 
 def section(html, element_id):
-    """Return the HTML of the list with this id, so a test can look inside it."""
+    """Return the HTML of the table with this id, so a test can look inside it."""
     start = html.index(f'id="{element_id}"')
-    return html[start : html.index("</ul>", start)]
+    return html[start : html.index("</table>", start)]
 
 
 # --- Successful analysis --------------------------------------------------
