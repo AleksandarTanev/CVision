@@ -8,6 +8,7 @@ import pymupdf
 
 MAX_BYTES = 5 * 1024 * 1024  # 5 MiB
 MAX_PAGES = 10
+MAX_TEXT_CHARS = 60_000
 PDF_SIGNATURE = b"%PDF-"
 
 
@@ -38,6 +39,13 @@ class EncryptedPdfError(PdfError):
 
 class TooManyPagesError(PdfError):
     default_message = f"The PDF has more than {MAX_PAGES} pages."
+
+
+class TextTooLongError(PdfError):
+    default_message = (
+        f"The PDF contains more than {MAX_TEXT_CHARS:,} characters of text. "
+        "Upload a shorter CV."
+    )
 
 
 class NoTextError(PdfError):
@@ -72,4 +80,8 @@ def extract_text(data: bytes) -> str:
 
     if not text.strip():
         raise NoTextError()
+    # Reject rather than silently cut the text, so the analysis never runs on
+    # part of a CV without the user knowing.
+    if len(text) > MAX_TEXT_CHARS:
+        raise TextTooLongError()
     return text

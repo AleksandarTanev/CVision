@@ -8,9 +8,11 @@ from app.services.pdf_parser import (
     NoTextError,
     PdfError,
     PdfTooLargeError,
+    TextTooLongError,
     TooManyPagesError,
     extract_text,
 )
+from app.services import pdf_parser
 
 
 def test_valid_pdf_returns_text(cv_pdf):
@@ -60,9 +62,35 @@ def test_pdf_without_text_is_rejected(make_pdf):
         extract_text(data)
 
 
+def test_text_at_the_character_limit_is_allowed(cv_pdf, monkeypatch):
+    # A real 60,000-character PDF is slow to build, so lower the limit to the
+    # length of the synthetic CV instead: exactly at the limit must still pass.
+    length = len(extract_text(cv_pdf))
+    monkeypatch.setattr(pdf_parser, "MAX_TEXT_CHARS", length)
+    assert extract_text(cv_pdf)
+
+
+def test_text_over_the_character_limit_is_rejected(cv_pdf, monkeypatch):
+    length = len(extract_text(cv_pdf))
+    monkeypatch.setattr(pdf_parser, "MAX_TEXT_CHARS", length - 1)
+    with pytest.raises(TextTooLongError):
+        extract_text(cv_pdf)
+
+
+def test_character_limit_matches_the_design():
+    assert pdf_parser.MAX_TEXT_CHARS == 60_000
+
+
 @pytest.mark.parametrize(
     "error_class",
-    [PdfTooLargeError, InvalidPdfError, EncryptedPdfError, TooManyPagesError, NoTextError],
+    [
+        PdfTooLargeError,
+        InvalidPdfError,
+        EncryptedPdfError,
+        TooManyPagesError,
+        NoTextError,
+        TextTooLongError,
+    ],
 )
 def test_all_errors_share_base_class_and_have_a_message(error_class):
     error = error_class()
