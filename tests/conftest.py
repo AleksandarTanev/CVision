@@ -1,6 +1,24 @@
 import pymupdf
 import pytest
 
+from app import create_app
+
+
+@pytest.fixture
+def app(monkeypatch):
+    """A Flask app for tests. CSRF is off here; tests that check CSRF turn it on."""
+    # Don't let APP_ENV or SECRET_KEY from the developer's shell change the tests.
+    monkeypatch.delenv("APP_ENV", raising=False)
+    monkeypatch.delenv("SECRET_KEY", raising=False)
+    return create_app(
+        {"TESTING": True, "SECRET_KEY": "test-secret", "WTF_CSRF_ENABLED": False}
+    )
+
+
+@pytest.fixture
+def client(app):
+    return app.test_client()
+
 
 @pytest.fixture
 def make_pdf():
