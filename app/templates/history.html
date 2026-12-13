@@ -8,7 +8,12 @@
         <h1 class="mb-1">History</h1>
         <p class="text-muted mb-0">Reports you chose to save, newest first.</p>
     </div>
-    <a class="btn btn-primary" href="{{ url_for('main.index') }}">New analysis</a>
+    <div class="d-flex gap-2">
+        {% if pagination.total > 0 %}
+            <a class="btn btn-outline-danger" href="{{ url_for('history.delete_all_reports') }}">Delete all</a>
+        {% endif %}
+        <a class="btn btn-primary" href="{{ url_for('main.index') }}">New analysis</a>
+    </div>
 </div>
 
 {% if pagination.total == 0 %}
@@ -39,9 +44,15 @@
                             <td>{{ report.job_title or "Untitled job" }}</td>
                             <td>{% if report.coverage is none %}N/A{% else %}{{ report.coverage }}%{% endif %}</td>
                             <td>{% if report.mode == "ai" %}AI-assisted{% else %}Rule-based{% endif %}</td>
-                            <td class="text-end">
+                            <td class="text-end text-nowrap">
                                 <a class="btn btn-sm btn-outline-primary"
                                    href="{{ url_for('history.detail', report_id=report.id) }}">View</a>
+                                <form class="d-inline" method="post"
+                                      action="{{ url_for('history.delete', report_id=report.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit"
+                                            aria-label="Delete the report from {{ report.created_at.strftime('%Y-%m-%d %H:%M') }}">Delete</button>
+                                </form>
                             </td>
                         </tr>
                     {% endfor %}

@@ -22,6 +22,10 @@
     <div class="d-flex gap-2">
         {% if saved_at %}
             <a class="btn btn-outline-secondary" href="{{ url_for('history.index') }}">Back to history</a>
+            <form method="post" action="{{ url_for('history.delete', report_id=result.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-outline-danger" type="submit">Delete report</button>
+            </form>
         {% endif %}
         <a class="btn btn-primary" href="{{ url_for('main.index') }}">New analysis</a>
     </div>

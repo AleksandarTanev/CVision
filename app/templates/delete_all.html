@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Delete all reports · CVision{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <h1 class="h3 mb-3">Delete all reports</h1>
+
+        {% if count == 0 %}
+            <p class="lead">There are no saved reports to delete.</p>
+            <a class="btn btn-outline-secondary" href="{{ url_for('history.index') }}">Back to history</a>
+        {% else %}
+            <div class="card border-danger-subtle shadow-sm">
+                <div class="card-body">
+                    <p class="lead">
+                        This permanently deletes all {{ count }} saved {{ "report" if count == 1 else "reports" }}.
+                        It cannot be undone.
+                    </p>
+                    <form method="post" action="{{ url_for('history.delete_all_reports') }}" novalidate>
+                        {{ form.hidden_tag() }}
+                        <div class="form-check mb-3">
+                            {{ form.confirm(class_="form-check-input" ~ (" is-invalid" if form.confirm.errors else "")) }}
+                            {{ form.confirm.label(class_="form-check-label") }}
+                            {% for error in form.confirm.errors %}
+                                <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="d-flex gap-2">
+                            {{ form.submit(class_="btn btn-danger") }}
+                            <a class="btn btn-outline-secondary" href="{{ url_for('history.index') }}">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
