@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}History · CVision{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h1 class="mb-1">History</h1>
+        <p class="text-muted mb-0">Reports you chose to save, newest first.</p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('main.index') }}">New analysis</a>
+</div>
+
+{% if pagination.total == 0 %}
+    <div class="card shadow-sm">
+        <div class="card-body text-center py-5">
+            <p class="lead mb-3">No saved reports yet.</p>
+            <p class="text-muted">Tick "Save this report" when you analyze a CV to keep the results here.</p>
+            <a class="btn btn-outline-primary" href="{{ url_for('main.index') }}">Analyze a CV</a>
+        </div>
+    </div>
+{% else %}
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Date (UTC)</th>
+                        <th scope="col">Job title</th>
+                        <th scope="col">Coverage</th>
+                        <th scope="col">Mode</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for report in pagination.items %}
+                        <tr data-report-id="{{ report.id }}">
+                            <td class="text-nowrap">{{ report.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+                            <td>{{ report.job_title or "Untitled job" }}</td>
+                            <td>{% if report.coverage is none %}N/A{% else %}{{ report.coverage }}%{% endif %}</td>
+                            <td>{% if report.mode == "ai" %}AI-assisted{% else %}Rule-based{% endif %}</td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-primary"
+                                   href="{{ url_for('history.detail', report_id=report.id) }}">View</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if pagination.pages > 1 %}
+        <nav class="mt-3" aria-label="History pages">
+            <ul class="pagination justify-content-center">
+                <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('history.index', page=pagination.prev_num) if pagination.has_prev else '#' }}">Previous</a>
+                </li>
+                {% for number in pagination.iter_pages() %}
+                    {% if number %}
+                        <li class="page-item {% if number == pagination.page %}active{% endif %}">
+                            <a class="page-link" href="{{ url_for('history.index', page=number) }}"
+                               {% if number == pagination.page %}aria-current="page"{% endif %}>{{ number }}</a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">…</span></li>
+                    {% endif %}
+                {% endfor %}
+                <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('history.index', page=pagination.next_num) if pagination.has_next else '#' }}">Next</a>
+                </li>
+            </ul>
+        </nav>
+    {% endif %}
+{% endif %}
+{% endblock %}

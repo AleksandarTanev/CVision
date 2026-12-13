@@ -10,9 +10,21 @@
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
     <div>
         <h1 class="mb-1">Analysis results</h1>
-        <p class="text-muted mb-0">How your CV compares with this job description</p>
+        {% if saved_at %}
+            <p class="text-muted mb-0">
+                <span class="badge text-bg-secondary me-1">Saved report</span>
+                Saved on {{ saved_at.strftime("%Y-%m-%d %H:%M") }} UTC
+            </p>
+        {% else %}
+            <p class="text-muted mb-0">How your CV compares with this job description</p>
+        {% endif %}
     </div>
-    <a class="btn btn-primary" href="{{ url_for('main.index') }}">New analysis</a>
+    <div class="d-flex gap-2">
+        {% if saved_at %}
+            <a class="btn btn-outline-secondary" href="{{ url_for('history.index') }}">Back to history</a>
+        {% endif %}
+        <a class="btn btn-primary" href="{{ url_for('main.index') }}">New analysis</a>
+    </div>
 </div>
 
 {# --- Summary ----------------------------------------------------------- #}

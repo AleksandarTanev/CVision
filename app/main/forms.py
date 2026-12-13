@@ -1,6 +1,6 @@
 from flask_wtf import FlaskForm
 from flask_wtf.file import FileAllowed, FileField, FileRequired
-from wtforms import StringField, SubmitField, TextAreaField
+from wtforms import BooleanField, StringField, SubmitField, TextAreaField
 from wtforms.validators import DataRequired, Length, Optional
 
 TITLE_MAX = 120
@@ -46,4 +46,6 @@ class AnalyzeForm(FlaskForm):
         ],
         filters=[strip],
     )
+    # Unticked by default: nothing is stored unless the user asks for it.
+    save = BooleanField("Save this report to my history")
     submit = SubmitField("Analyze CV")

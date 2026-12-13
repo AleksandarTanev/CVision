@@ -33,13 +33,21 @@
                     {{ render_field(form.job_description, help="50–20,000 characters", rows=8,
                                     placeholder="e.g. We are looking for a Python developer with experience in Flask, REST APIs, SQL and Docker…") }}
 
+                    <div class="form-check mb-3">
+                        {{ form.save(class_="form-check-input") }}
+                        {{ form.save.label(class_="form-check-label") }}
+                        <div class="form-text">Saved reports stay on this computer until you delete them.</div>
+                    </div>
+
                     {{ form.submit(class_="btn btn-primary btn-lg w-100 mt-2") }}
                 </form>
 
                 <div class="alert alert-success small mt-4 mb-0" role="note">
                     <strong>Your privacy matters.</strong>
-                    Your CV is analyzed in memory and is not stored. Nothing is saved
-                    unless you choose to save a report after logging in.
+                    Your CV is analyzed in memory and never stored. If you tick
+                    "Save this report", only the results are saved on this computer:
+                    scores, skill lists, short excerpts with contact details removed,
+                    and feedback.
                 </div>
             </div>
         </div>
