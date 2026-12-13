@@ -43,7 +43,7 @@ def test_created_at_is_utc(database, make_result):
     ids=["coverage-over-100", "negative-similarity", "unknown-mode"],
 )
 def test_database_constraints_reject_bad_rows(database, changes):
-    row = Analysis(result_json={}, mode="rules", **{key: value for key, value in changes.items()})
+    row = Analysis(**{"result_json": {}, "mode": "rules", **changes})
     database.session.add(row)
     with pytest.raises(IntegrityError):
         database.session.commit()
