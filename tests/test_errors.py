@@ -71,3 +71,10 @@ def test_unexpected_error_is_logged(crashing_client, caplog):
     with caplog.at_level(logging.ERROR):
         crashing_client.get("/crash")
     assert "secret internal detail" in caplog.text
+
+
+def test_error_handler_itself_does_not_crash(crashing_client, caplog):
+    with caplog.at_level(logging.ERROR):
+        crashing_client.get("/crash")
+    # Only the original error is logged, not a second one from inside the handler.
+    assert "TypeError" not in caplog.text
