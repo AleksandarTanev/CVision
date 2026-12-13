@@ -5,6 +5,8 @@ analyze(), so every caller gets exactly the same scores. Like the other
 services, this module knows nothing about Flask.
 """
 
+from dataclasses import dataclass
+
 from app.schemas import AnalysisResult, MatchedSkill, NotEvidencedSkill
 from app.services.feedback import FeedbackProvider, RuleBasedProvider
 from app.services.pdf_parser import extract_text
@@ -63,4 +65,27 @@ def analyze(
         feedback=feedback,
         mode="rules",
         warnings=[],
+    )
+
+
+@dataclass(frozen=True)
+class TextScore:
+    coverage: float | None
+    similarity: float | None
+    matched: list[str]  # skill ids
+    missing: list[str]  # skill ids the job mentions and the CV doesn't
+
+
+def score_text(cv_text: str, job_text: str) -> TextScore:
+    """Just the scores, for ranking many jobs against one CV.
+
+    Same calls as analyze() (compare_skills and text_similarity), so a job
+    gets exactly the numbers a full analysis would give it.
+    """
+    comparison = compare_skills(job_text, cv_text)
+    return TextScore(
+        coverage=comparison.coverage,
+        similarity=text_similarity(cv_text, job_text),
+        matched=comparison.matched,
+        missing=comparison.not_evidenced,
     )

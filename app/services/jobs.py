@@ -13,15 +13,19 @@ from sqlalchemy import delete, func, or_, select
 
 from app.extensions import db
 from app.models import JobPosting
+from app.services.analysis import score_text
 from app.services.job_sources.base import JobSource
 from app.services.job_sources.devbg import DevBgSource
 from app.services.job_sources.fetcher import FetchError, PoliteFetcher
+from app.services.skill_matcher import load_taxonomy
 
 PAGE_SIZE = 20
 # Per run. With 2 s between requests, a run takes at most about 45 seconds.
 MAX_LISTING_PAGES = 2
 MAX_NEW_ADS = 20
 WORK_MODES = ("onsite", "hybrid", "remote")
+# "Match my CV" scores at most this many jobs (the newest that pass the filters).
+MATCH_LIMIT = 100
 
 
 @dataclass(frozen=True)
@@ -145,3 +149,42 @@ def delete_all_jobs() -> int:
     deleted = db.session.execute(delete(JobPosting)).rowcount
     db.session.commit()
     return deleted
+
+
+@dataclass(frozen=True)
+class RankedJob:
+    job: JobPosting
+    coverage: float | None
+    similarity: float | None
+    matched: list[str]  # skill names
+    missing: list[str]  # skill names
+
+
+def rank_jobs(cv_text: str, keywords: str = "", location: str = "", work_mode: str = "") -> list[RankedJob]:
+    """Score the filtered jobs against the CV text, best coverage first.
+
+    Jobs with no recognized skills (coverage None) come last. Nothing is stored.
+    """
+    names = {skill.id: skill.name for skill in load_taxonomy().skills}
+    candidates = db.session.scalars(filtered_query(keywords, location, work_mode).limit(MATCH_LIMIT))
+    ranked = []
+    for job in candidates:
+        score = score_text(cv_text, job.description)
+        ranked.append(
+            RankedJob(
+                job=job,
+                coverage=score.coverage,
+                similarity=score.similarity,
+                matched=[names[skill_id] for skill_id in score.matched],
+                missing=[names[skill_id] for skill_id in score.missing],
+            )
+        )
+    ranked.sort(
+        key=lambda item: (
+            item.coverage is None,
+            -(item.coverage or 0),
+            -(item.similarity or 0),
+            item.job.title,
+        )
+    )
+    return ranked

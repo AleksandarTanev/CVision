@@ -4,9 +4,10 @@ import click
 from flask import abort, flash, redirect, render_template, request, url_for
 
 from app.jobs import bp
-from app.jobs.forms import DeleteAllJobsForm, FetchJobsForm
+from app.jobs.forms import DeleteAllJobsForm, FetchJobsForm, MatchCvForm
 from app.services.job_sources.devbg import is_valid_category
 from app.services.jobs import (
+    MATCH_LIMIT,
     WORK_MODES,
     count_jobs,
     delete_all_jobs,
@@ -14,7 +15,9 @@ from app.services.jobs import (
     fetch_jobs,
     job_locations,
     list_jobs,
+    rank_jobs,
 )
+from app.services.pdf_parser import PdfError, extract_text
 
 KEYWORDS_MAX = 100
 
@@ -40,7 +43,7 @@ def current_filters() -> dict:
     }
 
 
-def render_index(fetch_form=None, status=200):
+def render_index(fetch_form=None, match_form=None, status=200):
     filters = current_filters()
     page = request.args.get("page", 1, type=int)
     return render_template(
@@ -53,6 +56,8 @@ def render_index(fetch_form=None, status=200):
         work_modes=WORK_MODES,
         total_jobs=count_jobs(),
         fetch_form=fetch_form or FetchJobsForm(),
+        match_form=match_form or MatchCvForm(),
+        match_limit=MATCH_LIMIT,
     ), status
 
 
@@ -71,6 +76,27 @@ def fetch():
     if summary.stopped_reason:
         flash(summary.stopped_reason, "warning")
     return redirect(url_for("jobs.index"), code=303)
+
+
+@bp.post("/match")
+def match():
+    form = MatchCvForm()
+    if not form.validate_on_submit():
+        return render_index(match_form=form, status=422)
+    # The CV is read once, in memory: never written to disk, stored or logged.
+    try:
+        cv_text = extract_text(form.cv.data.read())
+    except PdfError as exc:
+        form.cv.errors.append(str(exc))
+        return render_index(match_form=form, status=422)
+
+    filters = current_filters()
+    return render_template(
+        "jobs_match.html",
+        ranked=rank_jobs(cv_text, **filters),
+        active_filters={name: value for name, value in filters.items() if value},
+        match_limit=MATCH_LIMIT,
+    )
 
 
 @bp.post("/<uuid:job_id>/delete")

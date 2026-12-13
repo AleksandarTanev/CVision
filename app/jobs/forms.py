@@ -1,7 +1,9 @@
 from flask_wtf import FlaskForm
+from flask_wtf.file import FileField
 from wtforms import BooleanField, StringField, SubmitField
 from wtforms.validators import DataRequired, ValidationError
 
+from app.main.forms import CV_VALIDATORS
 from app.services.job_sources.devbg import is_valid_category
 
 
@@ -32,3 +34,9 @@ class DeleteAllJobsForm(FlaskForm):
         validators=[DataRequired("Tick the box to confirm.")],
     )
     submit = SubmitField("Delete all jobs")
+
+
+class MatchCvForm(FlaskForm):
+    # Same rules as the Analyze page. The CV is read in memory and never stored.
+    cv = FileField("Your CV (PDF)", validators=CV_VALIDATORS)
+    submit = SubmitField("Match my CV")

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Your job matches · CVision{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h1 class="mb-1">Your job matches</h1>
+        <p class="text-muted mb-0">
+            {{ ranked|length }} {{ "job" if ranked|length == 1 else "jobs" }} scored against your CV
+            (at most the newest {{ match_limit }} that pass your filters). Nothing was stored.
+        </p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('jobs.index', **active_filters) }}">Back to jobs</a>
+</div>
+
+{% if not ranked %}
+    <div class="card shadow-sm">
+        <div class="card-body text-center py-5">
+            <p class="lead mb-0">No stored jobs match these filters.</p>
+        </div>
+    </div>
+{% else %}
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0" id="job-matches">
+                <thead>
+                    <tr>
+                        <th scope="col">#</th>
+                        <th scope="col">Job</th>
+                        <th scope="col">Skill coverage</th>
+                        <th scope="col">Text similarity</th>
+                        <th scope="col">Your CV mentions</th>
+                        <th scope="col">Not evidenced</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in ranked %}
+                        <tr data-job-id="{{ item.job.id }}">
+                            <td>{{ loop.index }}</td>
+                            <th scope="row" class="fw-normal">
+                                <a class="fw-semibold" href="{{ item.job.url }}" target="_blank" rel="noopener noreferrer">{{ item.job.title }}</a>
+                                <div class="small text-muted">
+                                    {{ item.job.company or "" }}{% if item.job.company and item.job.location %} · {% endif %}{{ item.job.location or "" }}
+                                    {% if item.job.work_mode != "onsite" %}· {{ item.job.work_mode|capitalize }}{% endif %}
+                                </div>
+                            </th>
+                            <td class="text-nowrap">
+                                {% if item.coverage is none %}
+                                    <span class="text-muted">No recognized skills</span>
+                                {% else %}
+                                    <strong>{{ item.coverage }}%</strong>
+                                {% endif %}
+                            </td>
+                            <td class="text-nowrap">{% if item.similarity is none %}N/A{% else %}{{ item.similarity }}%{% endif %}</td>
+                            <td>
+                                {% for name in item.matched %}<span class="badge text-bg-success me-1">{{ name }}</span>{% endfor %}
+                            </td>
+                            <td>
+                                {% for name in item.missing[:5] %}<span class="badge text-bg-warning me-1">{{ name }}</span>{% endfor %}
+                                {% if item.missing|length > 5 %}<span class="small text-muted">and {{ item.missing|length - 5 }} more</span>{% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <p class="small text-muted mt-3">
+        Skill coverage is the share of the job's recognized skills that your CV mentions; text
+        similarity compares the wording of the two texts. They are separate measures, never combined.
+        A mention is not proof of proficiency. Open a job and use Analyze for the full report.
+    </p>
+{% endif %}
+{% endblock %}
