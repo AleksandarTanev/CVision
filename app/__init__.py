@@ -56,6 +56,9 @@ def create_app(config=None):
     from app.api import bp as api_bp
     app.register_blueprint(api_bp)
 
+    from app.jobs import bp as jobs_bp
+    app.register_blueprint(jobs_bp)
+
     register_error_handlers(app)
 
     return app

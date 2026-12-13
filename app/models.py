@@ -1,19 +1,21 @@
-"""Database models. CVision stores one thing: saved analysis reports.
+"""Database models: saved analysis reports, and job ads fetched from job sites.
 
-Only the validated, redacted AnalysisResult is stored, never the PDF, the full
-CV text, the full job description or the uploaded file name.
+For reports, only the validated, redacted AnalysisResult is stored, never the
+PDF, the full CV text, the full job description or the uploaded file name.
+Job postings are public job ads; nothing about the CV is stored with them.
 """
 
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from sqlalchemy import JSON, CheckConstraint, DateTime, Numeric, String, Uuid
+from sqlalchemy import JSON, CheckConstraint, DateTime, Numeric, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import TypeDecorator
 
 from app.extensions import db
 from app.schemas import AnalysisResult
+from app.services.job_sources.base import JobListing
 
 
 class UTCDateTime(TypeDecorator):
@@ -81,3 +83,35 @@ class Analysis(db.Model):
     def to_result(self) -> AnalysisResult:
         """Read the stored result back, checking it again on the way out."""
         return AnalysisResult.model_validate(self.result_json)
+
+
+class JobPosting(db.Model):
+    __tablename__ = "job_postings"
+    __table_args__ = (
+        CheckConstraint("work_mode IN ('onsite', 'hybrid', 'remote')", name="work_mode_known"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    source: Mapped[str] = mapped_column(String(20))
+    # Unique: the same ad is never stored (or fetched) twice.
+    url: Mapped[str] = mapped_column(String(500), unique=True)
+    title: Mapped[str] = mapped_column(String(200))
+    company: Mapped[str | None] = mapped_column(String(200))
+    location: Mapped[str | None] = mapped_column(String(200))
+    work_mode: Mapped[str] = mapped_column(String(10))
+    salary: Mapped[str | None] = mapped_column(String(100))
+    description: Mapped[str] = mapped_column(Text)
+    fetched_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, index=True)
+
+    @classmethod
+    def from_listing(cls, listing: JobListing, description: str) -> "JobPosting":
+        return cls(
+            source=listing.source,
+            url=listing.url,
+            title=listing.title,
+            company=listing.company,
+            location=listing.location,
+            work_mode=listing.work_mode,
+            salary=listing.salary,
+            description=description,
+        )
