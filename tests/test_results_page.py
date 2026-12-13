@@ -92,6 +92,27 @@ def test_stop_words_only_show_na_for_both_scores(client, make_pdf):
     assert html.count("N/A") == 2
 
 
+def test_feedback_cards_are_shown(client, cv_pdf):
+    html = post(client, cv_pdf).get_data(as_text=True)
+    feedback = part(html, "feedback", 'id="limitations"')
+    assert "3 of the 4 recognized skills" in feedback  # summary
+    assert "Your CV mentions Python" in feedback  # a strength
+    assert "The job mentions Docker" in feedback  # a gap
+    assert "add truthful evidence" in feedback  # a recommendation
+
+
+def test_analysis_mode_is_shown(client, cv_pdf):
+    html = post(client, cv_pdf).get_data(as_text=True)
+    assert "Rule-based feedback" in html
+
+
+def test_contact_details_from_the_cv_are_not_shown(client, make_pdf):
+    pdf = make_pdf(["Contact jane@example.com +359 88 123 4567 Python developer"])
+    html = post(client, pdf).get_data(as_text=True)
+    assert "jane@example.com" not in html
+    assert "123 4567" not in html
+
+
 def test_new_analysis_link(client, cv_pdf):
     html = post(client, cv_pdf).get_data(as_text=True)
     assert 'href="/">New analysis</a>' in html
