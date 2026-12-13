@@ -1,6 +1,8 @@
 """Tests for the JSON API under /api/v1."""
 
 import io
+import uuid
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import func, select
@@ -236,3 +238,112 @@ def test_api_and_html_give_identical_results(client, database, cv_pdf):
     page = client.get(html_response.headers["Location"]).get_data(as_text=True)
     assert f"{api_body['coverage']}%" in page
     assert f"{api_body['similarity']}%" in page
+
+
+# --- GET / DELETE /api/v1/analyses ----------------------------------------
+
+
+def add_reports(make_result, count):
+    """Store `count` reports, one minute apart; report 0 is the oldest."""
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    for number in range(count):
+        row = Analysis.from_result(make_result(job_title=f"Job {number}"))
+        row.created_at = start + timedelta(minutes=number)
+        db.session.add(row)
+    db.session.commit()
+
+
+def test_empty_list(client, database):
+    response = client.get("/api/v1/analyses")
+    assert response.status_code == 200
+    assert response.get_json() == {
+        "items": [],
+        "pagination": {"page": 1, "per_page": 20, "total": 0, "pages": 0},
+    }
+
+
+def test_list_items_are_newest_first_with_summary_fields(client, database, make_result):
+    add_reports(make_result, 2)
+    items = client.get("/api/v1/analyses").get_json()["items"]
+    assert [item["job_title"] for item in items] == ["Job 1", "Job 0"]
+    newest = items[0]
+    assert set(newest) == {"id", "job_title", "coverage", "similarity", "mode", "created_at"}
+    assert newest["coverage"] == 75.0
+    assert newest["similarity"] == 42.1
+    assert newest["mode"] == "rules"
+    assert newest["created_at"] == "2026-01-01T00:01:00+00:00"
+
+
+def test_list_is_paginated_by_20(client, database, make_result):
+    add_reports(make_result, 25)
+    first = client.get("/api/v1/analyses").get_json()
+    second = client.get("/api/v1/analyses?page=2").get_json()
+    assert len(first["items"]) == 20
+    assert len(second["items"]) == 5
+    assert second["pagination"] == {"page": 2, "per_page": 20, "total": 25, "pages": 2}
+    assert second["items"][-1]["job_title"] == "Job 0"
+    assert_json_error(client.get("/api/v1/analyses?page=3"), 404, "NOT_FOUND")
+
+
+@pytest.mark.parametrize("page", ["abc", "0", "-1", "1.5", ""])
+def test_bad_page_is_400(client, database, page):
+    error = assert_json_error(client.get(f"/api/v1/analyses?page={page}"), 400, "BAD_REQUEST")
+    assert "page" in error["message"]
+
+
+def test_detail_returns_the_saved_result(client, database, cv_pdf):
+    saved = analyze(client, cv_pdf, save="true").get_json()
+    response = client.get(f"/api/v1/analyses/{saved['id']}")
+    assert response.status_code == 200
+    assert response.get_json() == saved
+
+
+def test_location_header_points_to_the_detail(client, database, cv_pdf):
+    response = analyze(client, cv_pdf, save="true")
+    assert client.get(response.headers["Location"]).get_json() == response.get_json()
+
+
+def test_unknown_detail_is_404(client, database):
+    assert_json_error(client.get(f"/api/v1/analyses/{uuid.uuid4()}"), 404, "NOT_FOUND")
+
+
+def test_malformed_id_is_json_404(client, database):
+    assert_json_error(client.get("/api/v1/analyses/not-a-uuid"), 404, "NOT_FOUND")
+
+
+def test_delete_removes_only_that_report(client, database, make_result):
+    add_reports(make_result, 2)
+    doomed, kept = (item["id"] for item in client.get("/api/v1/analyses").get_json()["items"])
+
+    response = client.delete(f"/api/v1/analyses/{doomed}")
+    assert response.status_code == 204
+    assert response.get_data() == b""
+
+    assert_json_error(client.get(f"/api/v1/analyses/{doomed}"), 404, "NOT_FOUND")
+    assert client.get(f"/api/v1/analyses/{kept}").status_code == 200
+    assert report_count() == 1
+
+
+def test_delete_twice_is_404(client, database, make_result):
+    add_reports(make_result, 1)
+    report_id = client.get("/api/v1/analyses").get_json()["items"][0]["id"]
+    assert client.delete(f"/api/v1/analyses/{report_id}").status_code == 204
+    assert_json_error(client.delete(f"/api/v1/analyses/{report_id}"), 404, "NOT_FOUND")
+
+
+def test_delete_needs_csrf_header(database, make_result, monkeypatch):
+    add_reports(make_result, 1)
+    client = make_app(monkeypatch, WTF_CSRF_ENABLED=True).test_client()
+    report_id = client.get("/api/v1/analyses").get_json()["items"][0]["id"]
+    assert_json_error(client.delete(f"/api/v1/analyses/{report_id}"), 400, "CSRF_FAILED")
+    assert report_count() == 1
+
+
+def test_delete_works_with_csrf_token(database, make_result, monkeypatch):
+    add_reports(make_result, 1)
+    client = make_app(monkeypatch, WTF_CSRF_ENABLED=True).test_client()
+    report_id = client.get("/api/v1/analyses").get_json()["items"][0]["id"]
+    token = client.get("/api/v1/csrf").get_json()["csrf_token"]
+    response = client.delete(f"/api/v1/analyses/{report_id}", headers={"X-CSRFToken": token})
+    assert response.status_code == 204
+    assert report_count() == 0
