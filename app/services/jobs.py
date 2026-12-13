@@ -24,6 +24,10 @@ PAGE_SIZE = 20
 MAX_LISTING_PAGES = 2
 MAX_NEW_ADS = 20
 WORK_MODES = ("onsite", "hybrid", "remote")
+# Locations offered in the filter even before any job there is stored.
+# dev.bg writes cities in Bulgarian; LOCATION_LABELS gives the name shown.
+ALWAYS_LISTED_LOCATIONS = ("София",)
+LOCATION_LABELS = {"София": "Sofia"}
 # "Match my CV" scores at most this many jobs (the newest that pass the filters).
 MATCH_LIMIT = 100
 
@@ -122,14 +126,9 @@ def list_jobs(page: int, keywords: str = "", location: str = "", work_mode: str 
 
 
 def job_locations() -> list[str]:
-    """Every location of a stored job, for the location filter."""
-    query = (
-        select(JobPosting.location)
-        .where(JobPosting.location.is_not(None))
-        .distinct()
-        .order_by(JobPosting.location)
-    )
-    return list(db.session.scalars(query))
+    """The locations for the filter: every stored one, plus ALWAYS_LISTED_LOCATIONS."""
+    query = select(JobPosting.location).where(JobPosting.location.is_not(None)).distinct()
+    return sorted(set(db.session.scalars(query)) | set(ALWAYS_LISTED_LOCATIONS))
 
 
 def count_jobs() -> int:

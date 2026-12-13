@@ -55,7 +55,7 @@
                         <select class="form-select" id="location" name="location">
                             <option value="">Any location</option>
                             {% for location in locations %}
-                                <option value="{{ location }}" {% if location == filters.location %}selected{% endif %}>{{ location }}</option>
+                                <option value="{{ location }}" {% if location == filters.location %}selected{% endif %}>{{ location_labels.get(location, location) }}</option>
                             {% endfor %}
                         </select>
                     </div>

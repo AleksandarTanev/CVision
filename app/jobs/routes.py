@@ -7,6 +7,7 @@ from app.jobs import bp
 from app.jobs.forms import DeleteAllJobsForm, FetchJobsForm, MatchCvForm
 from app.services.job_sources.devbg import is_valid_category
 from app.services.jobs import (
+    LOCATION_LABELS,
     MATCH_LIMIT,
     WORK_MODES,
     count_jobs,
@@ -53,6 +54,7 @@ def render_index(fetch_form=None, match_form=None, status=200):
         # Only the filters that are set, so page links stay short.
         active_filters={name: value for name, value in filters.items() if value},
         locations=job_locations(),
+        location_labels=LOCATION_LABELS,
         work_modes=WORK_MODES,
         total_jobs=count_jobs(),
         fetch_form=fetch_form or FetchJobsForm(),
