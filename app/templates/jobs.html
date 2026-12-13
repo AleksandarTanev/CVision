@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% from "_macros.html" import render_field %}
+
+{% block title %}Jobs · CVision{% endblock %}
+
+{% macro page_link(number) -%}
+    {{ url_for('jobs.index', page=number, **active_filters) }}
+{%- endmacro %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h1 class="mb-1">Jobs</h1>
+        <p class="text-muted mb-0">
+            Job ads fetched from dev.bg, newest first. Only the public job ads are stored here, never your CV.
+        </p>
+    </div>
+    {% if total_jobs > 0 %}
+        <a class="btn btn-outline-danger" href="{{ url_for('jobs.delete_all') }}">Delete all</a>
+    {% endif %}
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h5">Search dev.bg</h2>
+                <form method="post" action="{{ url_for('jobs.fetch') }}" novalidate>
+                    {{ fetch_form.hidden_tag() }}
+                    {{ render_field(fetch_form.category,
+                                    help='As in the dev.bg address, e.g. "python", "java" or "javascript".') }}
+                    {{ fetch_form.submit(class_="btn btn-primary") }}
+                </form>
+                <p class="small text-muted mt-3 mb-0">
+                    A search can take up to a minute: CVision reads dev.bg's robots.txt and waits
+                    2 seconds between requests. It fetches up to 20 new ads per search.
+                    Please read dev.bg's terms of use before relying on this.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h5">Filter stored jobs</h2>
+                <form method="get" action="{{ url_for('jobs.index') }}" class="row g-2 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label" for="keywords">Keywords</label>
+                        <input class="form-control" id="keywords" name="keywords" type="search"
+                               maxlength="100" value="{{ filters.keywords }}" placeholder="e.g. python flask">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="location">Location</label>
+                        <select class="form-select" id="location" name="location">
+                            <option value="">Any location</option>
+                            {% for location in locations %}
+                                <option value="{{ location }}" {% if location == filters.location %}selected{% endif %}>{{ location }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="work_mode">Work mode</label>
+                        <select class="form-select" id="work_mode" name="work_mode">
+                            <option value="">Any</option>
+                            {% for mode in work_modes %}
+                                <option value="{{ mode }}" {% if mode == filters.work_mode %}selected{% endif %}>{{ mode|capitalize }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12 d-flex gap-2">
+                        <button class="btn btn-outline-primary" type="submit">Filter</button>
+                        {% if active_filters %}
+                            <a class="btn btn-link" href="{{ url_for('jobs.index') }}">Clear filters</a>
+                        {% endif %}
+                    </div>
+                </form>
+                <p class="small text-muted mt-2 mb-0">All keywords must appear in the title, company or description.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if total_jobs == 0 %}
+    <div class="card shadow-sm">
+        <div class="card-body text-center py-5">
+            <p class="lead mb-2">No jobs yet.</p>
+            <p class="text-muted mb-0">Search dev.bg above, or run <code>flask fetch-jobs --category python</code>.</p>
+        </div>
+    </div>
+{% elif pagination.total == 0 %}
+    <div class="card shadow-sm">
+        <div class="card-body text-center py-5">
+            <p class="lead mb-0">No jobs match these filters.</p>
+        </div>
+    </div>
+{% else %}
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Job</th>
+                        <th scope="col">Location</th>
+                        <th scope="col">Work mode</th>
+                        <th scope="col">Salary</th>
+                        <th scope="col">Fetched (UTC)</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for job in pagination.items %}
+                        <tr data-job-id="{{ job.id }}">
+                            <th scope="row" class="fw-normal">
+                                {# The ad opens on dev.bg; noopener stops it from controlling this tab. #}
+                                <a class="fw-semibold" href="{{ job.url }}" target="_blank" rel="noopener noreferrer">{{ job.title }}</a>
+                                {% if job.company %}<div class="small text-muted">{{ job.company }}</div>{% endif %}
+                            </th>
+                            <td>{{ job.location or "—" }}</td>
+                            <td>{{ job.work_mode|capitalize }}</td>
+                            <td class="text-nowrap">{{ job.salary or "—" }}</td>
+                            <td class="text-nowrap">{{ job.fetched_at.strftime("%Y-%m-%d %H:%M") }}</td>
+                            <td class="text-end">
+                                <form class="d-inline" method="post" action="{{ url_for('jobs.delete', job_id=job.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit"
+                                            aria-label="Delete the job {{ job.title }}">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if pagination.pages > 1 %}
+        <nav class="mt-3" aria-label="Job pages">
+            <ul class="pagination justify-content-center">
+                <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                    <a class="page-link" href="{{ page_link(pagination.prev_num) if pagination.has_prev else '#' }}">Previous</a>
+                </li>
+                {% for number in pagination.iter_pages() %}
+                    {% if number %}
+                        <li class="page-item {% if number == pagination.page %}active{% endif %}">
+                            <a class="page-link" href="{{ page_link(number) }}"
+                               {% if number == pagination.page %}aria-current="page"{% endif %}>{{ number }}</a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">…</span></li>
+                    {% endif %}
+                {% endfor %}
+                <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                    <a class="page-link" href="{{ page_link(pagination.next_num) if pagination.has_next else '#' }}">Next</a>
+                </li>
+            </ul>
+        </nav>
+    {% endif %}
+{% endif %}
+{% endblock %}
