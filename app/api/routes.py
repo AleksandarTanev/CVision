@@ -1,4 +1,6 @@
-from flask import jsonify, request
+import uuid
+
+from flask import jsonify, request, url_for
 from flask_wtf.csrf import generate_csrf
 from werkzeug.datastructures import CombinedMultiDict
 
@@ -7,7 +9,7 @@ from app.api.forms import ApiAnalyzeForm
 from app.errors import json_error
 from app.services.analysis import analyze as run_analysis
 from app.services.pdf_parser import PdfError, PdfTooLargeError
-from app.services.reports import save_report
+from app.services.reports import delete_report, get_report, list_reports, save_report
 
 BOOLEANS = {"true": True, "false": False}
 
@@ -50,5 +52,59 @@ def analyze():
 
     saved = save_report(result)
     # 201 Created, with the URL of the new report in the Location header.
-    location = f"{bp.url_prefix}/analyses/{saved.id}"
+    location = url_for("api.get_analysis", report_id=saved.id)
     return jsonify(saved.model_dump(mode="json")), 201, {"Location": location}
+
+
+def _number(value):
+    # Scores are stored as exact decimals; JSON has only floats.
+    return None if value is None else float(value)
+
+
+def _summary(report):
+    """One history list item, built from the columns without parsing the JSON."""
+    return {
+        "id": str(report.id),
+        "job_title": report.job_title,
+        "coverage": _number(report.coverage),
+        "similarity": _number(report.similarity),
+        "mode": report.mode,
+        "created_at": report.created_at.isoformat(),
+    }
+
+
+@bp.get("/analyses")
+def list_analyses():
+    # Strict: a positive whole number, or no page at all (= 1). The HTML page
+    # is forgiving and falls back to 1; an API client should hear about typos.
+    raw_page = request.args.get("page", "1")
+    if not (raw_page.isascii() and raw_page.isdigit()) or int(raw_page) < 1:
+        return json_error(400, "BAD_REQUEST", 'The "page" parameter must be a positive integer.')
+
+    # A page past the last one aborts with 404, which becomes a JSON error.
+    pagination = list_reports(int(raw_page))
+    return jsonify(
+        items=[_summary(report) for report in pagination.items],
+        pagination={
+            "page": pagination.page,
+            "per_page": pagination.per_page,
+            "total": pagination.total,
+            "pages": pagination.pages,
+        },
+    )
+
+
+@bp.get("/analyses/<uuid:report_id>")
+def get_analysis(report_id: uuid.UUID):
+    report = get_report(report_id)
+    if report is None:
+        return json_error(404, "NOT_FOUND", "There is no saved report with this id.")
+    return jsonify(report.to_result().model_dump(mode="json"))
+
+
+@bp.delete("/analyses/<uuid:report_id>")
+def delete_analysis(report_id: uuid.UUID):
+    if not delete_report(report_id):
+        return json_error(404, "NOT_FOUND", "There is no saved report with this id.")
+    # 204 No Content: it worked, and there is nothing to send back.
+    return "", 204
