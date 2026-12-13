@@ -16,9 +16,11 @@ class PdfError(Exception):
     """Base class for every reason a PDF is rejected.
 
     Callers can catch this one class to handle all PDF problems. Each subclass
-    has a default message that is safe to show to the user.
+    has a default message that is safe to show to the user, and a stable
+    `code` that API clients can rely on.
     """
 
+    code = "INVALID_PDF"
     default_message = "The PDF could not be read."
 
     def __init__(self, message=None):
@@ -26,22 +28,27 @@ class PdfError(Exception):
 
 
 class PdfTooLargeError(PdfError):
+    code = "PDF_TOO_LARGE"
     default_message = "The PDF is larger than 5 MiB."
 
 
 class InvalidPdfError(PdfError):
+    code = "INVALID_PDF"
     default_message = "The file is not a readable PDF."
 
 
 class EncryptedPdfError(PdfError):
+    code = "ENCRYPTED_PDF"
     default_message = "The PDF is password-protected. Upload an unprotected copy."
 
 
 class TooManyPagesError(PdfError):
+    code = "TOO_MANY_PAGES"
     default_message = f"The PDF has more than {MAX_PAGES} pages."
 
 
 class TextTooLongError(PdfError):
+    code = "TEXT_TOO_LONG"
     default_message = (
         f"The PDF contains more than {MAX_TEXT_CHARS:,} characters of text. "
         "Upload a shorter CV."
@@ -49,6 +56,7 @@ class TextTooLongError(PdfError):
 
 
 class NoTextError(PdfError):
+    code = "NO_TEXT"
     default_message = (
         "No text was found in the PDF. Scanned or image-only PDFs are not supported."
     )
