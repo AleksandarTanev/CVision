@@ -14,13 +14,13 @@ def table_names():
     return inspect(db.engine).get_table_names()
 
 
-def test_upgrade_creates_and_downgrade_removes_the_table(app):
+def test_upgrade_creates_and_downgrade_removes_the_tables(app):
     with app.app_context():
         upgrade(directory=MIGRATIONS)
-        assert "analyses" in table_names()
+        assert {"analyses", "job_postings"} <= set(table_names())
 
         downgrade(directory=MIGRATIONS, revision="base")
-        assert "analyses" not in table_names()
+        assert not {"analyses", "job_postings"} & set(table_names())
 
 
 def test_migrations_match_the_models(app):
