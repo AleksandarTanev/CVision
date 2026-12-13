@@ -188,3 +188,20 @@ def test_delete_all_needs_csrf_token(jobs_db, monkeypatch):
     add_jobs(2)
     assert csrf_client(monkeypatch).post("/jobs/delete-all", data={"confirm": "y"}).status_code == 400
     assert job_count() == 2
+
+
+# --- Sofia in the location filter -----------------------------------------
+
+
+def test_location_filter_always_offers_sofia(client, jobs_db):
+    html = client.get("/jobs").get_data(as_text=True)
+    assert '<option value="София" >Sofia</option>' in " ".join(html.split())
+
+
+def test_sofia_filter_shows_only_sofia_jobs(client, jobs_db):
+    add_jobs(1, title="Sofia Job", location="София", url="https://dev.bg/company/jobads/a/")
+    add_jobs(1, title="Varna Job", location="Варна", url="https://dev.bg/company/jobads/b/")
+    html = client.get("/jobs?location=София").get_data(as_text=True)
+    assert rows(html) == 1
+    assert "Sofia Job" in html
+    assert '<option value="София" selected>Sofia</option>' in " ".join(html.split())

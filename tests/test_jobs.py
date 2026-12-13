@@ -324,3 +324,9 @@ def test_cli_rejects_invalid_category(jobs_app, jobs_db, site):
     result = jobs_app.test_cli_runner().invoke(args=["fetch-jobs", "--category", "../admin"])
     assert result.exit_code != 0
     assert site.requests == []
+
+
+def test_sofia_is_always_a_location(jobs_db):
+    assert jobs.job_locations() == ["София"]
+    add_jobs(1, location="Варна")
+    assert jobs.job_locations() == ["Варна", "София"]
