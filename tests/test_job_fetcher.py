@@ -1,5 +1,7 @@
 """Tests for the polite fetcher. No real network: every request goes to a MockTransport."""
 
+import gzip
+
 import httpx
 import pytest
 
@@ -200,3 +202,15 @@ def test_refuses_endless_redirects():
     site = FakeSite({"/loop/": httpx.Response(302, headers={"Location": "https://dev.bg/loop/"})})
     with make_fetcher(site) as fetcher, pytest.raises(FetchError, match="redirect"):
         fetcher.get("https://dev.bg/loop/")
+
+
+def test_reads_gzip_compressed_pages():
+    body = gzip.compress("<p>Работа: Python</p>".encode("utf-8"))
+    response = httpx.Response(
+        200,
+        content=body,
+        headers={"Content-Type": "text/html; charset=UTF-8", "Content-Encoding": "gzip"},
+    )
+    site = FakeSite({"/a/": response})
+    with make_fetcher(site) as fetcher:
+        assert fetcher.get("https://dev.bg/a/") == "<p>Работа: Python</p>"
